@@ -5,6 +5,7 @@ import { CATEGORIES, categoryColor, categoryLabel, type Display } from './types'
 import { fmt, netWorth, walletTotal } from './calc';
 import { Dashboard } from './dashboard';
 import { PricesView } from './prices';
+import { PredictView } from './predict';
 import { DailyView } from './daily';
 import { TradesView } from './trades';
 import { WalletView } from './wallet';
@@ -25,15 +26,20 @@ const LABEL: Record<Tab, string> = { overview: 'Overview', daily: 'Activity', wa
 type Activity = 'daily' | 'trades';
 const savedActivity = (): Activity => { try { return localStorage.getItem('activity-view') === 'trades' ? 'trades' : 'daily'; } catch { return 'daily'; } };
 
+type PricePane = 'prices' | 'predict';
+const savedPricePane = (): PricePane => { try { return localStorage.getItem('prices-view') === 'predict' ? 'predict' : 'prices'; } catch { return 'prices'; } };
+
 export function App() {
   const [tab, setTab] = useState<Tab>('overview');
   const [walletId, setWalletId] = useState<string | null>(null);
   const [addingWallet, setAddingWallet] = useState(false);
   const [activity, setActivity] = useState<Activity>(savedActivity);
   const pickActivity = (a: Activity) => { setActivity(a); try { localStorage.setItem('activity-view', a); } catch { /* not available */ } };
+  const [pricePane, setPricePane] = useState<PricePane>(savedPricePane);
+  const pickPricePane = (p: PricePane) => { setPricePane(p); try { localStorage.setItem('prices-view', p); } catch { /* not available */ } };
   const scroller = useRef<HTMLDivElement>(null);
   // A new screen starts at the top. Otherwise a short screen inherits the long one's scroll position and jumps.
-  useEffect(() => { scroller.current?.scrollTo(0, 0); }, [tab, walletId]);
+  useEffect(() => { scroller.current?.scrollTo(0, 0); }, [tab, walletId, pricePane]);
   if (!ready.value) return null;
   const s = state.value;
   const d = s.settings.display;
@@ -98,7 +104,15 @@ export function App() {
           {activity === 'daily' ? <DailyView /> : <TradesView />}
         </>
       )}
-      {tab === 'prices' && <PricesView />}
+      {tab === 'prices' && (
+        <>
+          <div class="seg" style="display:flex;margin-bottom:12px">
+            <button style="flex:1" class={pricePane === 'prices' ? 'on' : ''} onClick={() => pickPricePane('prices')}>Prices</button>
+            <button style="flex:1" class={pricePane === 'predict' ? 'on' : ''} onClick={() => pickPricePane('predict')}>What if</button>
+          </div>
+          {pricePane === 'prices' ? <PricesView /> : <PredictView />}
+        </>
+      )}
       {tab === 'settings' && <SettingsView />}
 
       </div>
